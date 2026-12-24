@@ -225,7 +225,10 @@ async def _cycle(engine) -> None:
     from src.apps.app.modules import build_modules
 
     runner = AlembicRunner(modules=build_modules())
+    # Every other branch at head, the tasks branch at the last revision under test — not at its
+    # own head: later revisions move that on.
     await _migrate(engine, runner, "heads")
+    await _migrate(engine, runner, _LAST, down=True)
     await _assert_moved(engine)
 
     await _migrate(engine, runner, _OLD_SCHEMA, down=True)
@@ -233,7 +236,7 @@ async def _cycle(engine) -> None:
     await _seed_old_schema(engine)
     files = await _files(engine)
 
-    await _migrate(engine, runner, "heads")
+    await _migrate(engine, runner, _LAST)
     await _assert_moved(engine)
     assert await _notes_after_the_move(engine) == _moved_notes()
     assert await _rows(engine, "SELECT body FROM tasks_note WHERE code = 'D000000001'") == [(_FULL_BODY,)]
@@ -253,7 +256,7 @@ async def _cycle(engine) -> None:
     assert await _files(engine) == files
 
     # And over again: nothing doubled, nothing lost.
-    await _migrate(engine, runner, "heads")
+    await _migrate(engine, runner, _LAST)
     assert await _notes_after_the_move(engine) == _moved_notes()
     assert await _files(engine) == files
 

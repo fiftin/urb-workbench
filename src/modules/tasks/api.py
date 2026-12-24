@@ -399,6 +399,7 @@ class TaskCreateBody(_Body):
     priority: str = TASK_PRIORITY_DEFAULT
     group_code: str | None = None
     parent_code: str | None = None
+    not_before_at: datetime | None = None
     deadline_at: datetime | None = None
 
 
@@ -406,7 +407,7 @@ class TaskUpdateBody(_Body):
     """Body for updating a task — full replacement of the card: an omitted field is erased.
 
     Replacement rather than "fix what is named", for the same reason as with the workspace: the UI
-    form always sends the whole card, so the only way to clear a deadline or a group is the absence
+    form always sends the whole card, so the only way to clear a date or a group is the absence
     of a value. Allow partial updates and "erase" and "leave alone" would become
     indistinguishable, and a deadline once set could never be cleared.
 
@@ -428,6 +429,7 @@ class TaskUpdateBody(_Body):
     type: str = TASK_TYPE_DEFAULT
     priority: str = TASK_PRIORITY_DEFAULT
     group_code: str | None = None
+    not_before_at: datetime | None = None
     deadline_at: datetime | None = None
 
 
@@ -438,8 +440,9 @@ class TaskPatchBody(_Body):
     (``TaskUpdateBody``) would send every other field along with it as the page once loaded them
     — and roll back whatever the agent wrote in the meantime.
 
-    "Not sent" and ``null`` are told apart by ``model_fields_set``: for the group and the deadline
-    ``null`` means "clear", while a missing key means "leave alone". Text fields do not accept
+    "Not sent" and ``null`` are told apart by ``model_fields_set``: for the group and the two dates
+    (``not_before_at``, ``deadline_at``) ``null`` means "clear", while a missing key means "leave
+    alone". Text fields do not accept
     ``null`` — "empty" for them is the empty string.
     """
 
@@ -458,6 +461,7 @@ class TaskPatchBody(_Body):
     type: str | None = None
     priority: str | None = None
     group_code: str | None = None
+    not_before_at: datetime | None = None
     deadline_at: datetime | None = None
 
 
@@ -713,6 +717,7 @@ async def create_task(payload: TaskCreateBody) -> TaskDetail:
             priority=payload.priority,
             group_code=_bare(payload.group_code, GROUP_CODE_PREFIX),
             parent_code=_bare(payload.parent_code, TASK_CODE_PREFIX),
+            not_before_at=payload.not_before_at,
             deadline_at=payload.deadline_at,
         )
     except ValueError as error:
@@ -751,6 +756,7 @@ async def update_task(code: str, payload: TaskUpdateBody) -> TaskDetail:
             # An empty string is CRUD's only form of "no group": ``None`` there means "leave
             # alone", and a card update must be able to ungroup.
             group_code=_bare(payload.group_code, GROUP_CODE_PREFIX) or "",
+            not_before_at=payload.not_before_at,
             deadline_at=payload.deadline_at,
         )
     except ValueError as error:
@@ -798,6 +804,9 @@ async def patch_task(code: str, payload: TaskPatchBody) -> TaskDetail:
                 (_bare(payload.group_code, GROUP_CODE_PREFIX) or "")
                 if "group_code" in given
                 else None
+            ),
+            not_before_at=(
+                payload.not_before_at if "not_before_at" in given else task_crud.KEEP
             ),
             deadline_at=payload.deadline_at if "deadline_at" in given else task_crud.KEEP,
         )

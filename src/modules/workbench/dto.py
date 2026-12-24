@@ -111,6 +111,7 @@ class AgentTaskRow(BaseModel):
     group_code: GroupCode | None = None
     parent_code: TaskCode | None = None
     has_children: bool = False
+    not_before_at: DatetimeUTCStr | None = None
     deadline_at: DatetimeUTCStr | None = None
 
 
@@ -265,6 +266,7 @@ class AgentTaskDetail(AgentScope):
     group_title: str = ""
     parent_code: TaskCode | None = None
     parent_title: str = ""
+    not_before_at: DatetimeUTCStr | None = None
     deadline_at: DatetimeUTCStr | None = None
     started_at: DatetimeUTCStr | None = None
     completed_at: DatetimeUTCStr | None = None

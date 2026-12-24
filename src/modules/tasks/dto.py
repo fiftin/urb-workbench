@@ -105,6 +105,7 @@ class TaskRow(BaseModel):
     title: str
     description: str = ""
     created_by: str
+    not_before_at: DatetimeUTCStr | None = None
     deadline_at: DatetimeUTCStr | None = None
     started_at: DatetimeUTCStr | None = None
     completed_at: DatetimeUTCStr | None = None

@@ -268,6 +268,45 @@ async def test_a_task_the_agent_creates_is_signed_by_the_surface(call, workspace
     assert (await call("task_get", task_code=created["code"]))["created_by"] == "agent"
 
 
+async def test_a_task_that_waits_for_a_date_says_so_in_the_list_and_in_full(call, workspace):
+    """``not_before_at`` reaches the agent where it picks work — the scan row — and in the detail."""
+    await call("workspace_use", workspace_code=workspace.code)
+    created = await call(
+        "task_create",
+        title="Продлить сертификат",
+        description="Сертификат продлён",
+        not_before_at="2027-03-01 00:00:00",
+        deadline_at="2027-03-15 23:59:59",
+    )
+
+    (row,) = (await call("tasks_list"))["tasks"]
+    detail = await call("task_get", task_code=created["code"])
+
+    assert (row["not_before_at"], row["deadline_at"]) == (
+        "2027-03-01 00:00:00",
+        "2027-03-15 23:59:59",
+    )
+    assert (detail["not_before_at"], detail["deadline_at"]) == (
+        "2027-03-01 00:00:00",
+        "2027-03-15 23:59:59",
+    )
+
+
+async def test_task_update_moves_not_before_and_leaves_it_when_omitted(call, workspace):
+    await call("workspace_use", workspace_code=workspace.code)
+    created = await call(
+        "task_create", title="Своя", description="Цель", not_before_at="2027-03-01 00:00:00"
+    )
+
+    moved = await call(
+        "task_update", task_code=created["code"], not_before_at="2027-04-01 00:00:00"
+    )
+    kept = await call("task_update", task_code=created["code"], priority="high")
+
+    assert moved["not_before_at"] == "2027-04-01 00:00:00"
+    assert (kept["priority"], kept["not_before_at"]) == ("high", "2027-04-01 00:00:00")
+
+
 async def test_task_get_carries_the_three_work_fields(call, workspace):
     """Plan, progress and result come by their own names; a task has no ``body`` any more."""
     await call("workspace_use", workspace_code=workspace.code)

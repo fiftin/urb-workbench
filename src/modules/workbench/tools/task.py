@@ -95,6 +95,7 @@ async def _rows(tasks: list) -> list[AgentTaskRow]:
             group_code=task.group_code,
             parent_code=links[task.code].parent_code if task.code in links else None,
             has_children=children.get(task.code, 0) > 0,
+            not_before_at=task.not_before_at,
             deadline_at=task.deadline_at,
         )
         for task in tasks
@@ -120,6 +121,9 @@ def register(mcp: "FastMCP") -> None:
         carrying `parent_code`: a row with one is part of somebody else's work, not a job of its
         own. If `shown` is less than `total`, narrow with status, group_code or query rather
         than asking again.
+
+        A row with `not_before_at` is work that waits for a date: while that moment is still
+        ahead, it is not yours to pick up — take another row. `deadline_at` is when it is due.
 
         Args:
             status: unfinished (default — everything not done or canceled) / any / backlog /
@@ -210,6 +214,7 @@ def register(mcp: "FastMCP") -> None:
             group_title=group.title if group else "",
             parent_code=parent.code if parent else None,
             parent_title=parent.title if parent else "",
+            not_before_at=task.not_before_at,
             deadline_at=task.deadline_at,
             started_at=task.started_at,
             completed_at=task.completed_at,
@@ -239,6 +244,7 @@ def register(mcp: "FastMCP") -> None:
         priority: str | None = None,
         group_code: str | None = None,
         parent_code: str | None = None,
+        not_before_at: datetime | None = None,
         deadline_at: datetime | None = None,
     ) -> AgentTaskCreated:
         """Create a task in the workspace this session works in.
@@ -272,6 +278,8 @@ def register(mcp: "FastMCP") -> None:
             priority: burning / high / normal / low / frozen. Default normal.
             group_code: A TASK_GROUP@ code from groups_list; omit to leave it unfiled.
             parent_code: A TASK@ code of a top-level task to make this a subtask of it.
+            not_before_at: The earliest moment the work may be taken up, `YYYY-MM-DD HH:MM:SS`
+                in UTC — for work that has to wait for a date. Omit when it can start any time.
             deadline_at: Hard deadline, `YYYY-MM-DD HH:MM:SS` in UTC.
         """
         active = await require_active()
@@ -295,6 +303,7 @@ def register(mcp: "FastMCP") -> None:
             priority=priority or TASK_PRIORITIES[2],
             group_code=group_bare,
             parent_code=parent_bare,
+            not_before_at=not_before_at,
             deadline_at=deadline_at,
             # Authorship is named by the surface, not by the caller: a value from an argument
             # would be taken on faith, and there would be no way to tell what the agent created
@@ -317,6 +326,7 @@ def register(mcp: "FastMCP") -> None:
         priority: str | None = None,
         group_code: str | None = None,
         parent_code: str | None = None,
+        not_before_at: datetime | None = None,
         deadline_at: datetime | None = None,
     ) -> AgentTaskRow:
         """Update a task — only the fields you pass; anything you omit keeps its value.
@@ -351,6 +361,8 @@ def register(mcp: "FastMCP") -> None:
             type: simple / standard / extended — raising it to extended is how a task that
                 turned out to need steps gets them.
             priority: burning / high / normal / low / frozen.
+            not_before_at: The earliest moment the work may be taken up, `YYYY-MM-DD HH:MM:SS`
+                in UTC.
             deadline_at: `YYYY-MM-DD HH:MM:SS` in UTC.
         """
         bare = _task_code(task_code)
@@ -374,6 +386,7 @@ def register(mcp: "FastMCP") -> None:
             priority=priority,
             group_code="" if group_code == "" else group_bare,
             parent_code="" if parent_code == "" else parent_bare,
+            not_before_at=not_before_at if not_before_at is not None else task_crud.KEEP,
             deadline_at=deadline_at if deadline_at is not None else task_crud.KEEP,
         )
         if row is None:

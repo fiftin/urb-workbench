@@ -2,6 +2,12 @@
 
 English · [Русский](docs/changelog/ru.md)
 
+## [1.2.0] — 2026-12-25
+
+### Added
+
+- A task can wait for a date: the new "Not before" field, next to the deadline in the new task form and on the task page, names the day the work may be taken up from. A task still waiting is marked in the list, and the agent sees the date in `tasks_list` and `task_get` and sets it with `task_create` and `task_update`.
+
 ## [1.1.1] — 2026-12-23
 
 ### Added

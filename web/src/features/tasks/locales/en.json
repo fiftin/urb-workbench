@@ -77,6 +77,7 @@
       "drag": "Drag task",
       "move_up": "Move up",
       "move_down": "Move down",
+      "not_before_at": "Not before",
       "deadline_at": "Deadline",
       "has_children": "Has subtasks",
       "deleted": "Deleted",
@@ -115,6 +116,7 @@
       "status": "Status",
       "priority": "Priority",
       "group": "Group",
+      "not_before_at": "Not before",
       "deadline_at": "Deadline",
       "add_and_open": "Add and open"
     },
@@ -155,6 +157,7 @@
       "type_hint": "Controls which fields are available",
       "priority": "Priority",
       "created_by": "Author",
+      "not_before_at": "Not before",
       "deadline_at": "Deadline",
       "started_at": "Started",
       "completed_at": "Completed",
