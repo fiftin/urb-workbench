@@ -459,7 +459,7 @@
     {
       "name": "tasks_list",
       "title": "Tasks List",
-      "description": "Find tasks in the workspace this session works in — the scan layer, one line each.\n\nStart here when you do not know what exists. The answer carries no brief and no plan:\nthat is what task_get is for, and pulling it for a whole list would cost more than\nreading the list twice.\n\nBy default only unfinished work comes back — finished tasks are history, and they would\ncrowd out what is in flight. Subtasks come in the same flat list as their parents, each\ncarrying `parent_code`: a row with one is part of somebody else's work, not a job of its\nown. If `shown` is less than `total`, narrow with status, group_code or query rather\nthan asking again.",
+      "description": "Find tasks in the workspace this session works in — the scan layer, one line each.\n\nStart here when you do not know what exists. The answer carries no brief and no plan:\nthat is what task_get is for, and pulling it for a whole list would cost more than\nreading the list twice.\n\nBy default only unfinished work comes back — finished tasks are history, and they would\ncrowd out what is in flight. Subtasks come in the same flat list as their parents, each\ncarrying `parent_code`: a row with one is part of somebody else's work, not a job of its\nown. If `shown` is less than `total`, narrow with status, group_code or query rather\nthan asking again.\n\nA row with `not_before_at` is work that waits for a date: while that moment is still\nahead, it is not yours to pick up — take another row. `deadline_at` is when it is due.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -551,6 +551,17 @@
                 "has_children": {
                   "default": false,
                   "type": "boolean"
+                },
+                "not_before_at": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
                 },
                 "deadline_at": {
                   "anyOf": [
@@ -697,6 +708,17 @@
             "default": "",
             "type": "string"
           },
+          "not_before_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
           "deadline_at": {
             "anyOf": [
               {
@@ -789,6 +811,17 @@
                 "has_children": {
                   "default": false,
                   "type": "boolean"
+                },
+                "not_before_at": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
                 },
                 "deadline_at": {
                   "anyOf": [
@@ -1068,6 +1101,19 @@
             "default": null,
             "description": "A TASK@ code of a top-level task to make this a subtask of it."
           },
+          "not_before_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The earliest moment the work may be taken up, `YYYY-MM-DD HH:MM:SS`\nin UTC — for work that has to wait for a date. Omit when it can start any time."
+          },
           "deadline_at": {
             "anyOf": [
               {
@@ -1227,6 +1273,19 @@
             "default": null,
             "description": "A TASK@ code of a live top-level task to move this under — an\nunfinished one, unless this task is finished too — or an empty string to make\nit a top-level task in the group it already had."
           },
+          "not_before_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The earliest moment the work may be taken up, `YYYY-MM-DD HH:MM:SS`\nin UTC."
+          },
           "deadline_at": {
             "anyOf": [
               {
@@ -1291,6 +1350,17 @@
           "has_children": {
             "default": false,
             "type": "boolean"
+          },
+          "not_before_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
           },
           "deadline_at": {
             "anyOf": [
