@@ -1,0 +1,1 @@
+import{da as n,d5 as l,d9 as o,dc as s,ev as u,dq as d,dA as f}from"./index-DzXwvDPx.js";const e=f(null);function i(){return e}function r(t){const a=d(!1);n(()=>{a.value=!0}),l(()=>{a.value=!0}),o(()=>{a.value=!1}),s(()=>{a.value=!1}),u(()=>{a.value&&(e.value=t())})}export{i as d,r as u};
