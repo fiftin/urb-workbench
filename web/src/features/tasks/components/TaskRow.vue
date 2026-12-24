@@ -22,6 +22,7 @@ import { useRouter } from 'vue-router'
 import {
   IconArrowDown,
   IconArrowUp,
+  IconCalendarPause,
   IconExternalLink,
   IconFileExport,
   IconFileText,
@@ -98,6 +99,15 @@ function overdue(task: TaskListRow): boolean {
   if (!task.deadline_at || isTerminal(task.status) || task.deleted_at) return false
   // Dates arrive in UTC SQL format (`YYYY-MM-DD HH:MM:SS`) — it compares as a string.
   return task.deadline_at < new Date().toISOString().slice(0, 19).replace('T', ' ')
+}
+
+/**
+ * The task waits for a day that has not come yet. Once the day comes the mark goes: a date already
+ * passed holds nothing back, and closed work waits for nothing.
+ */
+function waiting(task: TaskListRow): boolean {
+  if (!task.not_before_at || isTerminal(task.status) || task.deleted_at) return false
+  return task.not_before_at > new Date().toISOString().slice(0, 19).replace('T', ' ')
 }
 
 /** The row's date is the task deadline; without one there is nothing to show in this column. */
@@ -319,6 +329,20 @@ const menuItems = computed<ActionMenuItem[]>(() => {
       >
         <IconTrash :size="14" :stroke-width="1.6" />
         <VTooltip activator="parent" location="top">{{ t('tasks.task.card.deleted') }}</VTooltip>
+      </span>
+
+      <!-- A task held until a date is marked, not dated: the date column is the deadline's, and the
+           day the wait ends is in the tooltip. -->
+      <span
+        v-if="waiting(props.task)"
+        class="task-row__mark"
+        role="img"
+        :aria-label="`${t('tasks.task.card.not_before_at')}: ${fmtDate(props.task.not_before_at)}`"
+      >
+        <IconCalendarPause :size="14" :stroke-width="1.6" />
+        <VTooltip activator="parent" location="top">
+          {{ t('tasks.task.card.not_before_at') }}: {{ fmtDate(props.task.not_before_at) }}
+        </VTooltip>
       </span>
 
       <span

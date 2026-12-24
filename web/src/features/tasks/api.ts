@@ -160,7 +160,9 @@ export interface TaskRow {
   description: string
   /** `human` | `agent` — who created the row. */
   created_by: string
-  /** Deadline — the only date assignable to a task. */
+  /** The task is not to be taken up before this moment; `null` — it can start any time. */
+  not_before_at: string | null
+  /** Deadline — when the work is due. */
   deadline_at: string | null
   started_at: string | null
   completed_at: string | null
@@ -305,13 +307,14 @@ export interface TaskCreateBody {
   priority?: string
   group_code?: string | null
   parent_code?: string | null
+  not_before_at?: string | null
   deadline_at?: string | null
 }
 
 /**
  * An update is a full replacement of the card: the backend erases any field not sent. So the form
  * always sends all fields, not only the changed ones, otherwise there would be no way to clear a
- * group or a deadline.
+ * group or a date.
  *
  * Status is absent on purpose: it is changed by `setTaskStatus` — only that path stamps the start,
  * completion and cancel timestamps.
@@ -328,6 +331,7 @@ export interface TaskUpdateBody {
   type: string
   priority: string
   group_code: string | null
+  not_before_at: string | null
   deadline_at: string | null
 }
 
@@ -399,7 +403,7 @@ export async function updateTask(
 /**
  * Partial update: only the named fields are sent, the rest stay untouched on the backend. This way
  * the task page, saving one field, does not roll back what the agent wrote meanwhile. `null` for
- * group and deadline clears them.
+ * the group and the two dates clears them.
  */
 export async function patchTask(
   code: string,

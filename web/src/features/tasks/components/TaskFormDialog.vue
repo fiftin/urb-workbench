@@ -9,7 +9,7 @@
 // there.
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { IconCalendarEvent } from '@tabler/icons-vue'
+import { IconCalendarEvent, IconCalendarPause } from '@tabler/icons-vue'
 
 import AppDialog from '@/components/AppDialog.vue'
 import HelpHint from '@/components/HelpHint.vue'
@@ -21,7 +21,7 @@ import VSelectSearch from '@/components/VSelectSearch.vue'
 import { errorText } from '@/api/errorText'
 
 import { createTask, listGroups, type GroupRow, type TaskDetail, type TaskListRow } from '../api'
-import { formatDeadline } from '../dates'
+import { formatDeadline, formatNotBefore } from '../dates'
 import { TASK_DESCRIPTION_MAX, TASK_STATUSES, TASK_TITLE_MAX, TASK_TYPES } from '../labels'
 import TaskPrioritySelect from './TaskPrioritySelect.vue'
 import TaskStatusSelect from './TaskStatusSelect.vue'
@@ -50,6 +50,7 @@ const type = ref<string>(TASK_TYPES[0])
 const status = ref<string>(TASK_STATUSES[0])
 const priority = ref<string>('normal')
 const groupCode = ref<string | null>(null)
+const notBeforeAt = ref<Date | null>(null)
 const deadlineAt = ref<Date | null>(null)
 
 // Which of the two buttons is saving: only that one spins, both are locked.
@@ -103,6 +104,7 @@ watch(open, (isOpen) => {
   status.value = TASK_STATUSES[0]
   priority.value = 'normal'
   groupCode.value = props.group ?? null
+  notBeforeAt.value = null
   deadlineAt.value = null
   void loadGroups()
 }, { immediate: true })
@@ -124,6 +126,7 @@ async function save(openIt: boolean) {
         priority: priority.value,
         group_code: groupCode.value,
         parent_code: props.parent?.code ?? null,
+        not_before_at: formatNotBefore(notBeforeAt.value),
         deadline_at: formatDeadline(deadlineAt.value),
       },
       { report: false },
@@ -239,6 +242,17 @@ async function save(openIt: boolean) {
 
           <!-- The calendar icon goes INSIDE the field, as on the task page: outside it stands as a
                separate box before the outline and shifts the field off the column's line. -->
+          <VDateInput
+            v-model="notBeforeAt"
+            :label="t('tasks.task.form.not_before_at')"
+            prepend-icon=""
+            :prepend-inner-icon="IconCalendarPause"
+            variant="outlined"
+            density="compact"
+            clearable
+            hide-details
+          />
+
           <VDateInput
             v-model="deadlineAt"
             :label="t('tasks.task.form.deadline_at')"

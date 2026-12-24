@@ -26,6 +26,7 @@ import { useI18n } from 'vue-i18n'
 import {
   IconArrowsExchange,
   IconCalendarEvent,
+  IconCalendarPause,
   IconDotsVertical,
   IconFileExport,
   IconFlame,
@@ -66,7 +67,7 @@ import TaskStages from '../components/TaskStages.vue'
 import TaskStatusSelect from '../components/TaskStatusSelect.vue'
 import TaskSubtasksPanel from '../components/TaskSubtasksPanel.vue'
 import { listGroups, taskExportUrl, type GroupRow, type TaskDetail, type TaskListRow, type TaskUpdateBody } from '../api'
-import { deadlineDay, formatDay, formatDeadline, parseDay } from '../dates'
+import { formatDay, formatDeadline, formatNotBefore, parseDay, storedDay } from '../dates'
 import { TASK_BRIEF_FEATURES, TASK_DOCUMENT_FEATURES } from '../editor'
 import { taskFileAttach, taskFileEditor, taskFileRefuse } from '../fileAttach'
 import {
@@ -176,20 +177,24 @@ const draft = reactive({
   type: TASK_TYPES[0] as string,
   priority: 'normal',
   groupCode: null as string | null,
+  notBeforeAt: null as Date | null,
   deadlineAt: null as Date | null,
 })
 
-/** Draft fields that are merged and saved. The deadline is compared by DAY (`deadline`). */
+/**
+ * Draft fields that are merged and saved. The two dates are compared by DAY (`notBefore`,
+ * `deadline`).
+ */
 const FIELDS = [
   'title', 'description', 'context', 'constraints', 'criteria', 'plan', 'progress', 'result',
-  'type', 'priority', 'groupCode', 'deadline',
+  'type', 'priority', 'groupCode', 'notBefore', 'deadline',
 ] as const
 type Field = (typeof FIELDS)[number]
 type Snapshot = Record<Field, string | null>
 
 /**
- * Card fields in the form they are compared with the draft. The deadline as a day, not a moment:
- * in the database it has a time of day, while the field picks only the day.
+ * Card fields in the form they are compared with the draft. A date as a day, not a moment: in the
+ * database it has a time of day, while the field picks only the day.
  */
 function snapshotOf(row: TaskDetail | null): Snapshot {
   return {
@@ -204,13 +209,15 @@ function snapshotOf(row: TaskDetail | null): Snapshot {
     type: row?.type ?? TASK_TYPES[0],
     priority: row?.priority ?? 'normal',
     groupCode: row?.group_code ?? null,
-    deadline: deadlineDay(row?.deadline_at ?? null),
+    notBefore: storedDay(row?.not_before_at ?? null),
+    deadline: storedDay(row?.deadline_at ?? null),
   }
 }
 
 /** A draft field's value in the same form. Title and goal are sent trimmed — so they are compared trimmed. */
 function draftValue(field: Field): string | null {
   switch (field) {
+    case 'notBefore': return formatDay(draft.notBeforeAt)
     case 'deadline': return formatDay(draft.deadlineAt)
     case 'title': return draft.title.trim()
     case 'description': return draft.description.trim()
@@ -221,6 +228,7 @@ function draftValue(field: Field): string | null {
 /** Put a field's value from the card into the draft. */
 function takeFromRow(field: Field, row: TaskDetail | null): void {
   switch (field) {
+    case 'notBefore': draft.notBeforeAt = parseDay(row?.not_before_at ?? null); return
     case 'deadline': draft.deadlineAt = parseDay(row?.deadline_at ?? null); return
     case 'groupCode': draft.groupCode = row?.group_code ?? null; return
     default: draft[field] = (snapshotOf(row)[field] ?? '') as string
@@ -273,6 +281,7 @@ const FIELD_LABELS: Record<Field, string> = {
   type: 'tasks.task.detail.type',
   priority: 'tasks.task.detail.priority',
   groupCode: 'tasks.task.detail.group',
+  notBefore: 'tasks.task.form.not_before_at',
   deadline: 'tasks.task.form.deadline_at',
 }
 
@@ -331,9 +340,9 @@ const layout = computed(() => typeLayout(draft.type))
  * How the draft diverged from `base` — and only that goes to the backend. Tabbed through the
  * fields without changing anything — no request at all.
  *
- * The deadline is compared by DAY: in the database it has a time of day, and if we normalised both
+ * A date is compared by DAY: in the database it has a time of day, and if we normalised both
  * sides to "23:59:59", editing a neighbouring field would silently move someone else's deadline to
- * the end of the day.
+ * the end of the day. The same goes for "not before" and the start of its day.
  */
 function pending(): { body: Partial<TaskUpdateBody>; fields: Field[] } {
   const body: Partial<TaskUpdateBody> = {}
@@ -347,6 +356,7 @@ function pending(): { body: Partial<TaskUpdateBody>; fields: Field[] } {
     if (field === 'title' && !value) continue
     fields.push(field)
     if (field === 'groupCode') body.group_code = draft.groupCode
+    else if (field === 'notBefore') body.not_before_at = formatNotBefore(draft.notBeforeAt)
     else if (field === 'deadline') body.deadline_at = formatDeadline(draft.deadlineAt)
     else body[field] = value ?? ''
   }
@@ -1009,12 +1019,27 @@ async function purge() {
               @update:model-value="(value) => pick('priority', value as string)"
             />
 
-            <!-- The only assignable date: the day to finish by. The picked day is sent as the last
-                 second of that day (`formatDeadline`), otherwise a deadline "for today" would be
-                 overdue from the very morning. -->
+            <!-- The two assignable dates are the window of the work. The first is the day it may
+                 be taken up from, sent as the first second of that day (`formatNotBefore`). -->
             <!-- The calendar icon moves INSIDE the field: outside (`prepend-icon`, the VDateInput
                  default) it stands as a separate box before the outline, and the field shifts right
                  by 32px — noticeable in a column where all other fields start on one line. -->
+            <VDateInput
+              :model-value="draft.notBeforeAt"
+              :label="t('tasks.task.detail.not_before_at')"
+              :disabled="deleted"
+              prepend-icon=""
+              :prepend-inner-icon="IconCalendarPause"
+              variant="outlined"
+              density="compact"
+              clearable
+              hide-details
+              @update:model-value="(value) => pick('notBeforeAt', (value ?? null) as Date | null)"
+            />
+
+            <!-- The second is the day to finish by. The picked day is sent as the last second of
+                 that day (`formatDeadline`), otherwise a deadline "for today" would be overdue
+                 from the very morning. -->
             <VDateInput
               :model-value="draft.deadlineAt"
               :label="t('tasks.task.detail.deadline_at')"

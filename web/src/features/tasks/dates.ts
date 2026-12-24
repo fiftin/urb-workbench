@@ -1,10 +1,10 @@
-// The task deadline between the input field and the backend. `VDateInput` works with `Date`, the
-// backend with a string, and the conversion in the two places (the task form and the task page)
-// must be one and the same: if they diverged, a deadline set in one window would read a day
-// earlier in the other.
+// The two dates a task is assigned — "not before" and the deadline — between the input field and
+// the backend. `VDateInput` works with `Date`, the backend with a string, and the conversion in the
+// two places (the task form and the task page) must be one and the same: if they diverged, a date
+// set in one window would read a day earlier in the other.
 //
 // Conversion goes through the DISPLAY ZONE (`displayZone`), not straight through UTC. In the
-// database a deadline is a moment in time, in the UI a calendar date, and what links them is the
+// database a date is a moment in time, in the UI a calendar date, and what links them is the
 // zone the person is looking from: "by September 30" means "by the end of September 30 on my
 // clock". If we computed end of day in UTC, any zone east of Greenwich would show October 1 in
 // the list — while the task page would show the 30th, since the field takes the date from the
@@ -31,7 +31,7 @@ export function parseDay(value: string | null): Date | null {
 }
 
 /** Calendar day of a stored value (`yyyy-MM-dd`) in the display zone — to compare with a draft. */
-export function deadlineDay(value: string | null): string | null {
+export function storedDay(value: string | null): string | null {
   return zoned(value)?.toFormat('yyyy-MM-dd') ?? null
 }
 
@@ -53,16 +53,26 @@ export function formatDay(value: Date | null): string | null {
  * in UTC.
  */
 export function formatDeadline(value: Date | null): string | null {
+  return momentOfDay(value, { hour: 23, minute: 59, second: 59 })
+}
+
+/**
+ * "Not before such-and-such a date" opens with that day, so the picked date is sent with its first
+ * second — the mirror of the deadline: the last second would hold the task for the whole day it
+ * was meant to become available on. Computed in the display zone, like the deadline.
+ */
+export function formatNotBefore(value: Date | null): string | null {
+  return momentOfDay(value, { hour: 0, minute: 0, second: 0 })
+}
+
+/** The picked day at the given time of day in the display zone → backend string (SQL, UTC). */
+function momentOfDay(
+  value: Date | null,
+  time: { hour: number; minute: number; second: number },
+): string | null {
   if (value === null) return null
   return DateTime.fromObject(
-    {
-      year: value.getFullYear(),
-      month: value.getMonth() + 1,
-      day: value.getDate(),
-      hour: 23,
-      minute: 59,
-      second: 59,
-    },
+    { year: value.getFullYear(), month: value.getMonth() + 1, day: value.getDate(), ...time },
     { zone: displayZone() },
   )
     .toUTC()
