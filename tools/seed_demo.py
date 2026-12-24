@@ -435,6 +435,8 @@ PERSONAL_TASKS = [
         "type": TYPE_SIMPLE,
         "status": STATUS_PLANNED,
         "priority": PRIORITY_HIGH,
+        # Waits for a date: the clinic opens next week's schedule in two days.
+        "not_before_days": 2,
         "deadline_days": 5,
     },
     {
@@ -1033,7 +1035,8 @@ HANDBOOKS = [
 # quietly seeded empty plans — and fails the seeding instead of vanishing.
 TASK_SPEC_KEYS = frozenset({
     "title", "description", "context", "constraints", "criteria", "plan", "progress", "result",
-    "type", "status", "priority", "group", "created_by", "deadline_days", "deleted",
+    "type", "status", "priority", "group", "created_by", "not_before_days", "deadline_days",
+    "deleted",
     "stages", "journal", "notes", "children",
 })
 
@@ -1043,6 +1046,9 @@ async def seed_task(*, workspace_code: str, spec: dict, groups: dict[str, str], 
     unknown = set(spec) - TASK_SPEC_KEYS
     if unknown:
         raise ValueError(f"Task spec {spec['title']!r} carries unknown keys: {sorted(unknown)}")
+    not_before = None
+    if spec.get("not_before_days") is not None:
+        not_before = utc_now() + timedelta(days=spec["not_before_days"])
     deadline = None
     if spec.get("deadline_days") is not None:
         deadline = utc_now() + timedelta(days=spec["deadline_days"])
@@ -1062,6 +1068,7 @@ async def seed_task(*, workspace_code: str, spec: dict, groups: dict[str, str], 
         group_code=groups.get(spec["group"]) if spec.get("group") else None,
         parent_code=parent_code,
         created_by=spec.get("created_by", ACTOR_AGENT if spec.get("type") != TYPE_SIMPLE else "human"),
+        not_before_at=not_before,
         deadline_at=deadline,
     )
 

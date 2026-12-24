@@ -23,7 +23,9 @@ The work fields close the text block in the order the work goes.
 
 Dates are split by meaning:
 
-- ``deadline_at`` — the deadline, a ``timestamp``: the only date a task is assigned;
+- ``not_before_at`` / ``deadline_at`` — the window a task is assigned, both a ``timestamp`` and
+  both optional: the work is not to be taken up before the first and is due by the second. Neither
+  is enforced on a status change — they say when, the person and the agent decide;
 - ``started_at`` / ``completed_at`` / ``canceled_at`` — phase marks, set on status change
   (``crud/task.py::task_update_status``): they are facts, not plans. The start is never
   overwritten; the two closing marks are cleared when the task is reopened and stamped anew when
@@ -139,6 +141,7 @@ class TasksTask(SoftDeleteMixin, Base):
     result: Mapped[str] = mapped_column(
         String(RESULT_MAX), default="", server_default=text("''")
     )
+    not_before_at: Mapped[datetime | None] = mapped_column(timestamp(), nullable=True)
     deadline_at: Mapped[datetime | None] = mapped_column(timestamp(), nullable=True)
     started_at: Mapped[datetime | None] = mapped_column(timestamp(), nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(timestamp(), nullable=True)

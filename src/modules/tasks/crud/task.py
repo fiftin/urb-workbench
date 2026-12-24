@@ -89,7 +89,8 @@ class _Keep:
     empty string itself), for the group reference — as ``""`` (see ``task_update``), but a date has
     no spare value left: both "leave as is" and "clear the deadline" are the same ``None``. They
     have to be told apart by a separate object, otherwise there would be no way to remove a
-    deadline once set, and editing the card could only ever add.
+    deadline once set, and editing the card could only ever add. The same holds for the other
+    assigned date, ``not_before_at``.
     """
 
     __slots__ = ()
@@ -310,6 +311,7 @@ async def task_create(
     status: str = TASK_STATUS_DEFAULT,
     priority: str = TASK_PRIORITY_DEFAULT,
     created_by: str = TASK_CREATED_BY_DEFAULT,
+    not_before_at: datetime | None = None,
     deadline_at: datetime | None = None,
 ) -> TasksTask:
     """Create a task together with its tree edge.
@@ -355,6 +357,7 @@ async def task_create(
             plan=fit(plan, PLAN_MAX, "task plan"),
             progress=fit(progress, PROGRESS_MAX, "task progress"),
             result=fit(result, RESULT_MAX, "task result"),
+            not_before_at=not_before_at,
             deadline_at=deadline_at,
             created_by=created_by,
         )
@@ -625,6 +628,7 @@ async def task_update(
     priority: str | None = None,
     group_code: str | None = None,
     parent_code: str | None = None,
+    not_before_at: datetime | None | _Keep = KEEP,
     deadline_at: datetime | None | _Keep = KEEP,
 ) -> TasksTask | None:
     """Update the given task fields (``None`` = leave as is).
@@ -673,6 +677,8 @@ async def task_update(
         if priority is not None:
             row.priority = priority
         await _place_in_tree(s, row, parent_code=parent_code, group_code=group_code)
+        if not isinstance(not_before_at, _Keep):
+            row.not_before_at = not_before_at
         if not isinstance(deadline_at, _Keep):
             row.deadline_at = deadline_at
         await s.flush()

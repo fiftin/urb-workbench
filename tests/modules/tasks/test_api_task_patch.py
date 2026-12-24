@@ -61,6 +61,35 @@ async def test_patch_null_clears_group_and_deadline(client):
     assert body["deadline_at"] is None
 
 
+async def test_patch_keeps_not_before_unless_named(client):
+    """The two dates are saved one by one: moving the deadline leaves the start of the window."""
+    _, task = await _task(
+        not_before_at=datetime(2026, 9, 10, 0, 0, tzinfo=UTC),
+        deadline_at=datetime(2026, 9, 30, 18, 0, tzinfo=UTC),
+    )
+
+    body = (
+        await client.patch(f"{TASKS}/{task.code}", json={"deadline_at": "2026-10-05 18:00:00"})
+    ).json()
+
+    assert body["not_before_at"] == "2026-09-10 00:00:00"
+    assert body["deadline_at"] == "2026-10-05 18:00:00"
+
+
+async def test_patch_sets_and_clears_not_before(client):
+    _, task = await _task(deadline_at=datetime(2026, 9, 30, 18, 0, tzinfo=UTC))
+
+    held = (
+        await client.patch(f"{TASKS}/{task.code}", json={"not_before_at": "2026-09-10 00:00:00"})
+    ).json()
+    freed = (await client.patch(f"{TASKS}/{task.code}", json={"not_before_at": None})).json()
+
+    assert held["not_before_at"] == "2026-09-10 00:00:00"
+    assert freed["not_before_at"] is None
+    # Clearing one date is not clearing the other.
+    assert freed["deadline_at"] == "2026-09-30 18:00:00"
+
+
 async def test_patch_refuses_null_for_a_text_field(client):
     _, task = await _task(context="контекст")
     response = await client.patch(f"{TASKS}/{task.code}", json={"context": None})

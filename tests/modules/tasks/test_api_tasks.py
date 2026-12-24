@@ -222,6 +222,7 @@ async def test_create_returns_201_and_the_whole_task(client):
             "result": "Готово",
             "type": TYPE_STANDARD,
             "priority": PRIORITY_BURNING,
+            "not_before_at": "2026-09-10 00:00:00",
             "deadline_at": "2026-09-20 18:00:00",
         },
     )
@@ -231,6 +232,7 @@ async def test_create_returns_201_and_the_whole_task(client):
     assert body["title"] == "Счёт"
     assert (body["type"], body["priority"]) == (TYPE_STANDARD, PRIORITY_BURNING)
     assert (body["plan"], body["progress"], body["result"]) == ("# Заголовок", "- начато", "Готово")
+    assert body["not_before_at"] == "2026-09-10 00:00:00"
     assert body["deadline_at"] == "2026-09-20 18:00:00"
     assert body["children"] == []
     assert len(body["code"].removeprefix("TASK@")) == CODE_LEN
@@ -406,6 +408,7 @@ async def test_update_replaces_the_card(client):
                 "type": TYPE_STANDARD,
                 "priority": PRIORITY_BURNING,
                 "group_code": f"TASK_GROUP@{group.code}",
+                "not_before_at": "2026-09-10 00:00:00",
                 "deadline_at": "2026-09-20 18:00:00",
             },
         )
@@ -416,6 +419,7 @@ async def test_update_replaces_the_card(client):
     assert (body["plan"], body["progress"], body["result"]) == ("текст", "ход", "итог")
     assert (body["type"], body["priority"]) == (TYPE_STANDARD, PRIORITY_BURNING)
     assert body["group_code"] == f"TASK_GROUP@{group.code}"
+    assert body["not_before_at"] == "2026-09-10 00:00:00"
     assert body["deadline_at"] == "2026-09-20 18:00:00"
 
 
@@ -427,12 +431,14 @@ async def test_update_clears_what_the_body_omits(client):
         workspace_code=workspace.code,
         title="Счёт",
         group_code=group.code,
+        not_before_at=datetime(2026, 9, 10, 0, 0, tzinfo=UTC),
         deadline_at=datetime(2026, 9, 20, 18, 0, tzinfo=UTC),
     )
 
     body = (await client.put(f"{TASKS}/{task.code}", json={"title": "Счёт"})).json()
 
     assert body["group_code"] is None
+    assert body["not_before_at"] is None
     assert body["deadline_at"] is None
 
 
